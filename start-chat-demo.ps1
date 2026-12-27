@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$NoBrowser,
     [string]$ModelServer = '',
     [string]$ModelPath = '',
@@ -36,8 +36,17 @@ if (-not (Test-Port 58443)) { throw 'SPL core tunnel is not running. Start start
 
 # Local Hugging Face chat model: Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0).
 if (-not (Test-Port 58084)) {
-    $llama = if ($ModelServer) { $ModelServer } else { Join-Path $repo '..\qwen-smoke\llama-server.exe' }
-    if (-not (Test-Path -LiteralPath $llama)) { throw "llama-server not found: $llama" }
+    $llamaCandidates = @(
+        $ModelServer,
+        (Join-Path $repo '..\qwen-smoke\llama-server.exe'),
+        (Join-Path $repo '..\mvp-extract\06-repo-v2-2026-11-29\qwen-smoke\llama-server.exe')
+    ) | Where-Object { $_ }
+    $llama = $llamaCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $llama) { throw "llama-server not found. Pass -ModelServer <path> or place it in ..\qwen-smoke" }
+    if (-not $ModelPath) {
+        $localModel = Join-Path $repo 'models\qwen2.5-1.5b-instruct-q4_k_m.gguf'
+        if (Test-Path -LiteralPath $localModel) { $ModelPath = $localModel }
+    }
     $log = Join-Path $state 'chat-model.log'
     $bat = Join-Path $state 'start-chat-model.cmd'
     if ($ModelPath) {
