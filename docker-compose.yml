@@ -174,27 +174,27 @@ services:
       chat-model: {condition: service_started}
     command: [python, -m, uvicorn, services.chat_demo.docs_app:app, --host, 127.0.0.1, --port, '8091']
 
-  shop-ui:
+  norm-ui:
     <<: *app
     env_file: ./runtime/core.env
     environment:
       SPL_RUNTIME: /runtime
-      SPL_PROFILE_ID: vm-profile-shop
-      SPL_SHOP_PROFILE_ID: vm-profile-shop
+      SPL_PROFILE_ID: vm-profile-normcontrol
+      SPL_NORM_PROFILE_ID: vm-profile-normcontrol
       SPL_CHAT_MODEL_ENDPOINT: http://127.0.0.1:58084/v1
       SPL_CHAT_MODEL: ${SPL_CHAT_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
       SPL_CORE_URL: https://127.0.0.1:58443
       SERVICE_PORT: "8092"
     volumes:
       - ./runtime/core:/runtime:ro
-      - shop-data:/app/work/chat-demo
+      - norm-data:/app/work/chat-demo
     depends_on:
       core: {condition: service_started}
       chat-model: {condition: service_started}
-    command: [python, -m, uvicorn, services.chat_demo.shop_app:app, --host, 127.0.0.1, --port, '8092']
+    command: [python, -m, uvicorn, services.chat_demo.norm_app:app, --host, 127.0.0.1, --port, '8092']
 
 volumes:
   database:
   assembled-models:
   docs-data:
-  shop-data:
+  norm-data:

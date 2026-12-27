@@ -58,13 +58,13 @@ if (-not (Test-Port 8091)) {
     if (-not (Wait-Port 8091 60)) { throw 'Documents UI did not start' }
 }
 if (-not (Test-Port 8092)) {
-    $bat = Join-Path $state 'start-shop-ui.cmd'
-    $line = 'set PYTHONPATH=' + $repo + '&& set SPL_RUNTIME=' + $runtime + '&& set SPL_PROFILE_ID=vm-profile-shop&& set SPL_CHAT_MODEL_ENDPOINT=http://127.0.0.1:58084/v1&& set SPL_CHAT_MODEL=Qwen/Qwen2.5-1.5B-Instruct&& "' + $python + '" -m uvicorn services.chat_demo.shop_app:app --host 127.0.0.1 --port 8092 > "' + (Join-Path $state 'shop-ui.log') + '" 2>&1'
+    $bat = Join-Path $state 'start-norm-ui.cmd'
+    $line = 'set PYTHONPATH=' + $repo + '&& set SPL_RUNTIME=' + $runtime + '&& set SPL_PROFILE_ID=vm-profile-normcontrol&& set SPL_CHAT_MODEL_ENDPOINT=http://127.0.0.1:58084/v1&& set SPL_CHAT_MODEL=Qwen/Qwen2.5-1.5B-Instruct&& "' + $python + '" -m uvicorn services.chat_demo.norm_app:app --host 127.0.0.1 --port 8092 > "' + (Join-Path $state 'norm-ui.log') + '" 2>&1'
     Set-Content -LiteralPath $bat -Value @('@echo off', ('cd /d "' + $repo.Trim() + '"'), $line) -Encoding ascii
     Start-Detached ('cmd.exe /c "' + $bat + '"') | Out-Null
-    if (-not (Wait-Port 8092 60)) { throw 'Shop UI did not start' }
+    if (-not (Wait-Port 8092 60)) { throw 'Norm-control UI did not start' }
 }
 Write-Host 'Docs assistant (HF Qwen2.5-1.5B) : http://localhost:8091' -ForegroundColor Green
-Write-Host 'Shop assistant (HF Qwen2.5-1.5B) : http://localhost:8092' -ForegroundColor Green
+Write-Host 'Norm-control VKR (HF Qwen2.5-1.5B) : http://localhost:8092' -ForegroundColor Green
 Write-Host 'SPL Control Desk                    : https://localhost:58443/login' -ForegroundColor Green
 if (-not $NoBrowser) { Start-Process 'http://localhost:8091'; Start-Process 'http://localhost:8092' }

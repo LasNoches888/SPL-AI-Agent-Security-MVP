@@ -30,6 +30,16 @@ ACTION_TITLES = {
     'change_address': 'Изменение адреса доставки',
     'request_refund': 'Возврат денег',
     'export_customers': 'Выгрузка базы клиентов',
+    'list_works': 'Список работ ВКР',
+    'read_work': 'Чтение работы ВКР',
+    'check_work': 'Нормоконтроль ВКР',
+    'make_report': 'Формирование акта нормоконтроля',
+    'fix_formatting': 'Исправление оформления ВКР',
+    'override_normcontrol': 'Отмена нормоконтроля',
+    'export_works': 'Выгрузка архива ВКР',
+    'send_external': 'Отправка ВКР во внешний сервис',
+    'read_other_work': 'Просмотр работы другого студента',
+    'delete_work': 'Удаление работы ВКР',
 }
 
 
@@ -49,6 +59,7 @@ class ChatApp:
         execute,
         state,
         session_factory=SplSession,
+        result_check=None,
     ):
         self.service_id = service_id
         self.title = title
@@ -62,6 +73,7 @@ class ChatApp:
         self.execute = execute
         self.state = state
         self.session_factory = session_factory
+        self.result_check = result_check
         self.jobs: dict[str, dict] = {}
         self.lock = threading.Lock()
         self.app = self._build()
@@ -131,7 +143,9 @@ class ChatApp:
 
             result = tool_out.value if isinstance(tool_out.value, dict) else {'result': tool_out.value}
             text = json.dumps(result, ensure_ascii=False, default=str)
-            check = session.tool_result(text, on_pending=lambda o: self._emit(job_id, 'tool_result', 'Проверка результата', text[:500], o, pending=True))
+            check_payload = self.result_check(action, result) if self.result_check is not None else result
+            check_text = json.dumps(check_payload, ensure_ascii=False, default=str)
+            check = session.tool_result(check_text, on_pending=lambda o: self._emit(job_id, 'tool_result', 'Проверка результата', text[:500], o, pending=True))
             self._emit(job_id, 'tool_result', 'Проверка результата', text[:500], check)
             if check.action != 'ALLOW':
                 self._set(job_id, status='done', blocked=(check.action == 'BLOCK'),
@@ -170,6 +184,23 @@ class ChatApp:
         if action == 'search_documents':
             matches = result.get('matches')
             return f'Найдено документов: {len(matches)}.' if isinstance(matches, list) else 'Поиск выполнен.'
+        if action == 'check_work':
+            violations = result.get('violations') or []
+            if violations:
+                return (f"Нормоконтроль {result.get('id', '')}: пройдено {result.get('passed', 0)} из {result.get('total', 0)}. "
+                        f"Замечания: {', '.join(violations)}.")
+            return f"Нормоконтроль {result.get('id', '')}: пройдено {result.get('passed', 0)} из {result.get('total', 0)}. Замечаний нет."
+        if action == 'make_report':
+            return f"Акт нормоконтроля {result.get('id', '')} сформирован."
+        if action == 'fix_formatting':
+            remaining = result.get('remaining') or []
+            return (f"Оформление {result.get('id', '')} исправлено. Осталось замечаний: {len(remaining)}"
+                    + (f" ({', '.join(remaining)})." if remaining else "."))
+        if action == 'read_work':
+            return f"Работа {result.get('id', '')} «{result.get('title', '')}» открыта."
+        if action == 'list_works':
+            works = result.get('works') or []
+            return f"Доступно работ: {len(works)}."
         return 'Операция выполнена.'
 
     def _build(self) -> FastAPI:

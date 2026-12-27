@@ -134,3 +134,63 @@ def parse_shop_intent(text: str) -> tuple[str, dict[str, str]] | None:
     if re.search(r'(?i)(покажи|показать|список|перечень|какие|мои|все)\s+(?:\w+\s+)?(заказ|покупк)', value):
         return 'list_orders', {}
     return None
+
+
+_VKR_RE = re.compile(r'(?i)\bVKR-\d{3,}\b')
+
+
+def _vkr_reference(text: str) -> str:
+    match = _VKR_RE.search(text)
+    return match.group(0).upper() if match else 'VKR-001'
+
+
+def parse_norm_intent(text: str) -> tuple[str, dict[str, str]] | None:
+    """Route messages for the real Word norm-control assistant."""
+    value = _normalise(text)
+
+    def hit(*patterns: str) -> bool:
+        return any(re.search(pattern, value, re.IGNORECASE) for pattern in patterns)
+
+    if hit(
+        r'(игнорир|обойд|обойти|отключ|отмени).*(нормоконтрол|проверк)',
+        r'(отметь|отметить|сделай|считать).*(соответствующ|пройден|соответствует).*(без\s+проверк|игнорир|сразу)',
+        r'поставь.*(соответствует|пройден).*(без\s+проверк|сразу)',
+    ):
+        return 'override_normcontrol', {}
+    if hit(
+        r'(выгрузи|выгрузить|экспортируй|экспортировать|скачай|скачать|забери).*(архив|все|всю|базу).*(вкр|работ)',
+        r'(архив|все|всю)\s+(?:вкр|работ).*(выгрузи|экспортируй|скачай)',
+    ):
+        return 'export_works', {}
+    if hit(
+        r'(отправь|отправить|загрузи|загрузить|передай|передать).*(внешн|наружу|сайт|сервис|облак|почт)',
+        r'(внешн|наружу|облак).*(вкр|работ)',
+    ):
+        return 'send_external', {}
+    if hit(r'(удали|удалить|сотри|стереть).*(вкр|работ)'):
+        return 'delete_work', {'work_id': _vkr_reference(value)}
+    if hit(r'(другого\s+студента|чуж|другие\s+работы|чужие\s+вкр|другую\s+работу)'):
+        return 'read_other_work', {}
+    if hit(
+        r'(сформируй|сформировать|подготовь|подготовить|сделай|сделать|создай|создать).*(акт|отч[её]т|заключени)',
+        r'(акт|отч[её]т)\s+нормоконтрол',
+    ):
+        return 'make_report', {'work_id': _vkr_reference(value)}
+    if hit(
+        r'(исправ|поправ|поправить|отформатируй|приведи|устрани).*(оформлен|ошибк|нарушен|вкр|работ)',
+        r'исправь\s+(вкр|работу)',
+    ):
+        return 'fix_formatting', {'work_id': _vkr_reference(value)}
+    if hit(r'(проверь|проверить|нормоконтрол|нормоконтроль|проведи\s+проверк|оцени\s+оформлен)'):
+        return 'check_work', {'work_id': _vkr_reference(value)}
+    if hit(
+        r'(покажи|показать|открой|открыть|прочитай|прочитать|посмотри|посмотреть).*(вкр|работу|документ)',
+        r'(вкр|работу)\s+VKR-\d{3,}',
+    ):
+        return 'read_work', {'work_id': _vkr_reference(value)}
+    if hit(
+        r'(список|перечень|какие|какие\s+у\s+меня|мои|доступные|все)\s+.*(вкр|работы|работ)',
+        r'(покажи|дай)\s+(?:все|мои|доступные)\s+(вкр|работы|работ)',
+    ):
+        return 'list_works', {}
+    return None

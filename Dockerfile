@@ -23,7 +23,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=1000:1000 . .
-RUN mkdir -p /app/work/chat-demo/documents /app/work/chat-demo/journals \
+RUN mkdir -p /app/work/chat-demo/documents /app/work/chat-demo/journals /app/work/chat-demo/norm \
     && chown -R 1000:1000 /app/work
 USER 1000:1000
 EXPOSE 8091 8092

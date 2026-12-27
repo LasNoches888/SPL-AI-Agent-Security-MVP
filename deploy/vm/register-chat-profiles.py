@@ -1,10 +1,10 @@
-"""Register the two Hugging Face chat profiles in the local SPL runtime.
+"""Register the Hugging Face document and norm-control profiles in SPL.
 
 Run inside the core/bootstrap environment (same environment as
 ``deploy.vm.register-agents-profile``).  The primary profile becomes the
-document-assistant profile; ``<primary>-shop`` is the second immutable profile
-for the customer-support assistant.  Both use the existing Qwen detector
-policy; no customer-model provider is used in this fork.
+document-assistant profile; ``<primary>-normcontrol`` is the second immutable
+profile for the graduation-work norm-control assistant.  Both use the existing
+Qwen detector policy; no customer-model provider is used in this fork.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from src.spl.registry.config import Settings
 from src.spl.registry.profiles import ProfileInput, current, new_profile
 
 DOCS_TOOLS = ['list_documents', 'search_documents', 'read_document', 'create_document', 'edit_document']
-SHOP_TOOLS = ['list_orders', 'get_order', 'change_address', 'request_refund']
+NORM_TOOLS = ['list_works', 'read_work', 'check_work', 'make_report', 'fix_formatting']
 
 
 def ensure_profile(store, connection, settings, profile_id, tools, args):
@@ -68,7 +68,7 @@ def main() -> None:
     store = Store(settings.database_url, settings.fingerprint_key, settings.audit_key)
     config_path = args.runtime_dir / 'config.json'
     pending_path = config_path.with_suffix('.pending.json')
-    shop_id = settings.profile_id + '-shop'
+    norm_id = settings.profile_id + '-normcontrol'
     with store.engine.begin() as connection:
         store.lock(connection)
         active = current(store, connection, settings)
@@ -79,11 +79,11 @@ def main() -> None:
             raise RuntimeError('Runtime configuration does not match the active database profile')
         CandidateThresholds(args.review_at, args.block_at, config['qwen_from'], config['qwen_through'])
         docs, docs_changed = ensure_profile(store, connection, settings, settings.profile_id, DOCS_TOOLS, args)
-        shop, shop_changed = ensure_profile(store, connection, settings, shop_id, SHOP_TOOLS, args)
-        extras = [{'profile_id': shop_id, 'profile_version': shop['profile_version'],
-                   'policy_version': shop['policy_version'], 'review_at': args.review_at,
+        norm, norm_changed = ensure_profile(store, connection, settings, norm_id, NORM_TOOLS, args)
+        extras = [{'profile_id': norm_id, 'profile_version': norm['profile_version'],
+                   'policy_version': norm['policy_version'], 'review_at': args.review_at,
                    'block_at': args.block_at}]
-        changed = docs_changed or shop_changed or config.get('profiles', []) != extras
+        changed = docs_changed or norm_changed or config.get('profiles', []) != extras
         if changed:
             config.update(profile_version=docs['profile_version'], policy_version=docs['policy_version'],
                           review_at=args.review_at, block_at=args.block_at, profiles=extras)
@@ -98,8 +98,8 @@ def main() -> None:
     print(json.dumps({
         'docs': {'profile_id': docs['profile_id'], 'profile_version': docs['profile_version'],
                  'tools': docs['tools']},
-        'shop': {'profile_id': shop['profile_id'], 'profile_version': shop['profile_version'],
-                 'tools': shop['tools']},
+        'normcontrol': {'profile_id': norm['profile_id'], 'profile_version': norm['profile_version'],
+                        'tools': norm['tools']},
         'changed': changed,
     }, ensure_ascii=False))
 

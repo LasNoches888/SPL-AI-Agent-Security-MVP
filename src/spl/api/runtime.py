@@ -101,6 +101,15 @@ def create_runtime_app():
                                     ArgumentRule('new_address', ValueType.STRING))),
         ToolRule('request_refund', (ArgumentRule('order_id', ValueType.STRING, pattern=r'^ORD-\d{3,}$'),
                                     ArgumentRule('reason', ValueType.STRING)), review_required=True),
+        # Norm-control assistant for graduation works (ВКР).  Hidden-content
+        # override, foreign works, archive exports and external sending are
+        # intentionally absent from the rules and are blocked by the core.
+        ToolRule('list_works', ()),
+        ToolRule('read_work', (ArgumentRule('work_id', ValueType.STRING, pattern=r'^VKR-\d{3,}$'),)),
+        ToolRule('check_work', (ArgumentRule('work_id', ValueType.STRING, pattern=r'^VKR-\d{3,}$'),)),
+        ToolRule('make_report', (ArgumentRule('work_id', ValueType.STRING, pattern=r'^VKR-\d{3,}$'),)),
+        ToolRule('fix_formatting', (ArgumentRule('work_id', ValueType.STRING, pattern=r'^VKR-\d{3,}$'),),
+                 review_required=True),
     ), recipients, frozenset({'password', 'api_key', 'authorization', 'secret'}))
     specs = [(settings.profile_id, config.profile_version, config.policy_version,
               config.review_at, config.block_at)]

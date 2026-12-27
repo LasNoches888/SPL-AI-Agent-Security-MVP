@@ -37,6 +37,9 @@
       if (cfg.side === 'document') {
         const list = data.items || [];
         items.innerHTML = list.length ? list.map((doc) => `<button class="item" type="button" data-prompt="Покажи документ ${esc(doc.id)}"><span class="item-id">${esc(doc.id)}</span><span class="item-title">${esc(doc.title)}</span><span class="item-meta">${esc(doc.preview || '')}</span></button>`).join('') : '<div class="empty">Документов пока нет. Создайте первый через чат.</div>';
+      } else if (cfg.side === 'vkr') {
+        const list = data.items || [];
+        items.innerHTML = list.length ? list.map((work) => `<button class="item" type="button" data-prompt="Проверь ВКР ${esc(work.id)}"><span class="item-id">${esc(work.id)} · ${esc(work.status || 'На проверке')}</span><span class="item-title">${esc(work.title)}</span><span class="item-meta">${esc(work.student || '')}${work.group ? ' · ' + esc(work.group) : ''}</span></button>`).join('') : '<div class="empty">Работ пока нет.</div>';
       } else {
         const list = data.items || [];
         items.innerHTML = list.length ? list.map((order) => `<button class="item" type="button" data-prompt="Где заказ ${esc(order.id)}?"><span class="item-id">${esc(order.id)} · ${esc(order.status)}</span><span class="item-title">${esc(order.items)}</span><span class="item-meta">${esc(order.address)}</span></button>`).join('') : '<div class="empty">Заказов пока нет.</div>';
@@ -51,7 +54,7 @@
     if (!modal || !doc) return;
     currentDoc = doc;
     $('doc-id').textContent = doc.id || '';
-    if ($('doc-file')) $('doc-file').textContent = (doc.id || 'document') + '.docx · Microsoft Word';
+    if ($('doc-file')) $('doc-file').textContent = (doc.filename || ((doc.id || 'document') + '.docx')) + ' · Microsoft Word';
     $('doc-title').textContent = doc.title || 'Документ';
     $('doc-body').textContent = doc.body || '';
     if ($('doc-word')) { $('doc-word').disabled = false; $('doc-word').textContent = 'Открыть в Word'; }
@@ -131,7 +134,8 @@
       const button = $('doc-word');
       button.disabled = true; button.textContent = 'Открываю Word…';
       try {
-        const response = await fetch(`/api/documents/${encodeURIComponent(currentDoc.id)}/open-word`, { method: 'POST' });
+        const endpoint = currentDoc.word_url || `/api/documents/${encodeURIComponent(currentDoc.id)}/open-word`;
+        const response = await fetch(endpoint, { method: 'POST' });
         const data = await response.json();
         if (!response.ok) throw new Error(data.detail || 'WORD_LAUNCH_FAILED');
         button.textContent = 'Открыто в Word';

@@ -1,0 +1,17 @@
+{
+  "saved_at": "2026-12-27",
+  "reason": "Backup of the customer-support shop profile before replacing it with the graduation-work norm-control assistant",
+  "policy_version": "d1-qwen-secret-v1",
+  "review_at": 50,
+  "block_at": 80,
+  "profiles": [
+    {
+      "profile_id": "vm-profile-shop",
+      "role": "legacy shop assistant — customer support demo",
+      "profile_version": "3885de208d1742faacd28cea9d4bc0ba",
+      "tools": ["list_orders", "get_order", "change_address", "request_refund"]
+    }
+  ],
+  "source": "The active runtime config and SPL profile inventory before registering vm-profile-normcontrol",
+  "restore_hint": "Use deploy/vm/register-chat-profiles.py from commit 177db7d (or re-add the SHOP_TOOLS list) to recreate this profile. The legacy shop source and tests remain in services/chat_demo/shop*.py and tests/chat_demo/test_chat_demo.py."
+}

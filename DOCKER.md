@@ -74,13 +74,13 @@ docker compose logs -f chat-model
 docker compose run --rm --no-deps core alembic upgrade head
 docker compose run --rm --no-deps -v "$PWD/runtime/core:/bootstrap:rw" core python deploy/vm/bootstrap.py
 docker compose run --rm --no-deps -v "$PWD/runtime/core:/bootstrap:rw" core python deploy/vm/register-chat-profiles.py --runtime-dir /bootstrap
-docker compose up -d core docs-ui shop-ui
+docker compose up -d core docs-ui norm-ui
 ```
 
 ## 7. Открыть сервисы
 
 - **Помощник по документам:** http://localhost:8091
-- **Помощник покупателя:** http://localhost:8092
+- **Нормоконтроль ВКР:** http://localhost:8092
 - **SPL Control Desk:** https://localhost:58443/login (сертификат `runtime/core/tls.crt`; учётные данные — в `runtime/core/accounts.json`)
 
 Проверка готовности SPL:
@@ -92,7 +92,7 @@ curl --cacert runtime/core/tls.crt -fsS https://127.0.0.1:58443/health/ready
 ## Полезные команды
 
 ```bash
-docker compose logs -f core docs-ui shop-ui chat-model
+docker compose logs -f core docs-ui norm-ui chat-model
 docker compose ps
 docker compose down            # остановить, данные в volumes сохраняются
 docker compose down -v         # удалить volumes (БД, кэш HF, документы)
@@ -105,7 +105,7 @@ docker compose down -v         # удалить volumes (БД, кэш HF, док
 ## Что не входит в git
 
 - `runtime/` — генерируется `prepare.py`, содержит ключи и TLS;
-- `work/` — документы и журналы UI; в compose они лежат в named volumes `docs-data` и `shop-data`;
+- `work/` — документы, работы ВКР, акты и журналы UI; в compose они лежат в named volumes `docs-data` и `norm-data`; кнопка «Открыть в Word» работает на Windows-хосте, в Linux-контейнере возвращает понятную ошибку;
 - `docs/media/` с демо-видео — исключены из Docker-контекста.
 
 Веса и HF-чат-модель хранятся в Git LFS и доступны после `git lfs install && git lfs pull`.
